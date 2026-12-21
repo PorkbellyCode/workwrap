@@ -19,6 +19,7 @@ import httpx  # noqa: E402
 import pytest  # noqa: E402
 from sqlalchemy import text  # noqa: E402
 
+import app.models  # noqa: E402,F401
 from app.db import Base, SessionLocal  # noqa: E402
 from app.main import app  # noqa: E402
 
