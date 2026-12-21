@@ -5,5 +5,11 @@
       "maxDuration": 60,
       "excludeFiles": "{tests/**,migrations/**,.venv/**}"
     }
-  }
+  },
+  "crons": [
+    {
+      "path": "/api/cron/purge-summaries",
+      "schedule": "0 19 * * *"
+    }
+  ]
 }
