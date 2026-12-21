@@ -33,19 +33,15 @@ export default async function DashboardPage({
   const selectedCategoryId = selectedCategory.id;
 
   const query = `date=${date}&category=${encodeURIComponent(selectedCategoryId)}`;
-  const { memos: initialMemos } = await apiServerData<{ memos: Memo[] }>(
-    `/api/memos?${query}`
-  );
-
-  // 오늘 화면에서만, 이전 날짜에 고정해 둔 메모를 따라오게 한다.
-  const pinnedMemos =
+  // 서로 독립인 두 조회라 함께 보낸다. 고정 메모는 오늘 화면에서만, 이전 날짜에 고정해 둔 것을 따라오게 한다.
+  const [{ memos: initialMemos }, pinnedMemos] = await Promise.all([
+    apiServerData<{ memos: Memo[] }>(`/api/memos?${query}`),
     date === todaySeoul()
-      ? (
-          await apiServerData<{ memos: Memo[] }>(
-            `/api/memos/pinned?category=${encodeURIComponent(selectedCategoryId)}&before=${date}`
-          )
-        ).memos
-      : [];
+      ? apiServerData<{ memos: Memo[] }>(
+          `/api/memos/pinned?category=${encodeURIComponent(selectedCategoryId)}&before=${date}`
+        ).then((res) => res.memos)
+      : Promise.resolve([] as Memo[]),
+  ]);
 
   return (
     // 화면 높이에 맞춘 앱 셸. 메모가 몇 개든 입력창과 녹음 버튼이 같은 자리에 있고,

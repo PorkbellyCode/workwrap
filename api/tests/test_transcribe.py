@@ -1,4 +1,4 @@
-from tests.conftest import parse_sse
+from tests.conftest import idle_in_transaction_count, parse_sse
 
 
 def _audio(content=b"fake-audio", name="memo.webm", mime="audio/webm"):
@@ -75,3 +75,15 @@ async def test_pending_user_blocked_before_openai(client, make_user, login, fake
 
 async def test_requires_login(client):
     assert (await client.post("/api/transcribe", files=_audio())).status_code == 401
+
+
+async def test_request_db_session_released_before_streaming(client, make_user, login, fake_openai):
+    await login(await make_user())
+    seen = []
+
+    async def _check():
+        seen.append(await idle_in_transaction_count())
+
+    fake_openai(on_stream=_check)
+    await client.post("/api/transcribe", files=_audio())
+    assert seen == [0]

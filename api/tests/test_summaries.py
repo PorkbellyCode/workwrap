@@ -5,7 +5,7 @@ from sqlalchemy import select
 from app.config import get_settings
 from app.models import Summary
 from app.util import utc_now
-from tests.conftest import parse_sse
+from tests.conftest import idle_in_transaction_count, parse_sse
 
 
 async def _setup(make_user, login, make_category, make_memo, status="active"):
@@ -168,3 +168,15 @@ async def test_other_users_summary_delete_is_404(client, db, make_user, login, m
     await db.commit()
     await login(await make_user())
     assert (await client.delete(f"/api/summaries/{s.id}")).status_code == 404
+
+
+async def test_request_db_session_released_before_streaming(client, make_user, login, make_category, make_memo, fake_openai):
+    _, category, _ = await _setup(make_user, login, make_category, make_memo)
+    seen = []
+
+    async def _check():
+        seen.append(await idle_in_transaction_count())
+
+    fake_openai(on_stream=_check)
+    await client.post("/api/summaries", json=_body(category))
+    assert seen == [0]

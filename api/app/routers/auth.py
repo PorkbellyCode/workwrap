@@ -76,7 +76,8 @@ async def callback_google(request: Request, db: AsyncSession = Depends(get_db)):
 
     sub = userinfo.get("sub")
     email = userinfo.get("email")
-    if not sub or not email:
+    # 이메일로 계정을 연결하고 관리자도 이메일로 판정하므로, Google이 확인한 이메일만 받는다.
+    if not sub or not email or userinfo.get("email_verified") is not True:
         return RedirectResponse("/login", status_code=303)
 
     user = await upsert_google_user(
