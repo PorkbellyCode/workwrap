@@ -44,3 +44,9 @@ next-env.d.ts
 /web/public/sw.js
 /web/public/swe-worker-*.js
 .superpowers/
+
+# python (api)
+/api/.venv/
+__pycache__/
+.pytest_cache/
+!/api/.env.example
