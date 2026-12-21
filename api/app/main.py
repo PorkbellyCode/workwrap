@@ -3,7 +3,7 @@ from starlette.middleware.sessions import SessionMiddleware
 
 from app.config import get_settings
 from app.errors import register_error_handlers
-from app.routers import auth
+from app.routers import auth, me
 
 
 def create_app() -> FastAPI:
@@ -19,6 +19,7 @@ def create_app() -> FastAPI:
         max_age=600,
     )
     app.include_router(auth.router)
+    app.include_router(me.router)
     return app
 
 
