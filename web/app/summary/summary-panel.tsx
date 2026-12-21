@@ -1,5 +1,6 @@
 "use client";
 
+import { apiFetch } from "@/lib/api/client";
 import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2, Sparkles, Trash2 } from "lucide-react";
@@ -30,7 +31,7 @@ async function fetchSummaries(
   date: string,
   categoryId: string
 ): Promise<Summary[]> {
-  const res = await fetch(`/api/summaries?date=${date}&category=${categoryId}`);
+  const res = await apiFetch(`/api/summaries?date=${date}&category=${categoryId}`);
   if (!res.ok) return [];
   const data = await res.json();
   return data.summaries as Summary[];
@@ -185,7 +186,7 @@ export default function SummaryPanel({
     if (!selected) return;
 
     setRemoving(true);
-    const res = await fetch(`/api/summaries/${selected.id}`, {
+    const res = await apiFetch(`/api/summaries/${selected.id}`, {
       method: "DELETE",
     });
     setRemoving(false);

@@ -1,5 +1,6 @@
 "use client";
 
+import { apiFetch } from "@/lib/api/client";
 import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -53,7 +54,7 @@ function isLongMemo(text: string) {
 }
 
 async function fetchMemos(date: string, categoryId: string): Promise<Memo[]> {
-  const res = await fetch(`/api/memos?date=${date}&category=${categoryId}`);
+  const res = await apiFetch(`/api/memos?date=${date}&category=${categoryId}`);
   if (!res.ok) return [];
   const data = await res.json();
   return data.memos as Memo[];
@@ -219,7 +220,7 @@ export default function MemoTimeline({
     if (!text.trim()) return;
 
     setPending(true);
-    const res = await fetch("/api/memos", {
+    const res = await apiFetch("/api/memos", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       // 화면에서 보고 있는 날짜를 그대로 보낸다. 서버가 '오늘'을 계산하지 않으므로
@@ -244,7 +245,7 @@ export default function MemoTimeline({
   }
 
   async function deleteMemo(id: string) {
-    const res = await fetch(`/api/memos/${id}`, { method: "DELETE" });
+    const res = await apiFetch(`/api/memos/${id}`, { method: "DELETE" });
     if (res.ok) {
       setMemos((prev) => prev.filter((memo) => memo.id !== id));
       setSelectedIds((prev) => {
@@ -263,7 +264,7 @@ export default function MemoTimeline({
 
   async function saveEdit(id: string) {
     if (!editingText.trim()) return;
-    const res = await fetch(`/api/memos/${id}`, {
+    const res = await apiFetch(`/api/memos/${id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ text: editingText }),
@@ -279,7 +280,7 @@ export default function MemoTimeline({
 
   // 고정/해제. 해제하는 순간 고정된 메모 목록에서 빠진다.
   async function setPinned(id: string, pinned: boolean) {
-    const res = await fetch(`/api/memos/${id}`, {
+    const res = await apiFetch(`/api/memos/${id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ pinned }),

@@ -1,11 +1,6 @@
 import { redirect } from "next/navigation";
 import { refresh } from "next/cache";
-import { and, count, desc, eq, gte, sql } from "drizzle-orm";
-import { auth } from "@/auth";
-import { db } from "@/lib/db";
-import { categories, memos, summaries, users, type UserStatus } from "@/lib/db/schema";
-import { DEFAULT_CATEGORY_NAME } from "@/lib/category";
-import { todaySeoul } from "@/lib/date";
+import { apiServer, apiServerData, getMe, type UserStatus } from "@/lib/api/server";
 import TopNav from "@/components/top-nav";
 import { Button } from "@/components/ui/button";
 import {
@@ -26,28 +21,22 @@ import {
 import UsageChart, { type DailyPoint } from "./usage-chart";
 import UserFilter from "./user-filter";
 
-const TREND_DAYS = 14;
-
-// 최근 TREND_DAYS일의 날짜 목록(오늘 포함). 데이터가 없는 날도 0으로 채워
-// 차트에 빈 구간이 생기지 않게 한다.
-function recentDates() {
-  // 날짜 문자열끼리의 계산이라 UTC 자정에 앵커를 두고 하루씩 뺀다.
-  // (KST 자정 시각을 앵커로 쓰면 toISOString()이 전날을 내놓는다)
-  const base = new Date(`${todaySeoul()}T00:00:00.000Z`);
-  return Array.from({ length: TREND_DAYS }, (_, i) => {
-    const d = new Date(
-      base.getTime() - (TREND_DAYS - 1 - i) * 24 * 60 * 60 * 1000
-    );
-    return d.toISOString().slice(0, 10);
-  });
-}
+type AdminUser = {
+  id: string;
+  email: string;
+  status: UserStatus;
+  requestedAt: string | null;
+  createdAt: string;
+  memoCount: number;
+  summaryCount: number;
+};
 
 export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
-  const session = await auth();
-  if (!session?.user?.email) {
+  const me = await getMe();
+  if (!me) {
     redirect("/login");
   }
-  if (session.user.email !== process.env.ADMIN_EMAIL) {
+  if (!me.isAdmin) {
     redirect("/dashboard");
   }
 
@@ -55,64 +44,13 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
   const rawUser = params.user;
   const selectedUserId = typeof rawUser === "string" ? rawUser : null;
 
-  const dates = recentDates();
-  const since = new Date(`${dates[0]}T00:00:00.000Z`);
-
-  // 필터가 걸리면 추이 집계에도 같은 사용자 조건을 건다.
-  const memoScope = selectedUserId
-    ? and(gte(memos.createdAt, since), eq(memos.userId, selectedUserId))
-    : gte(memos.createdAt, since);
-  const summaryScope = selectedUserId
-    ? and(gte(summaries.createdAt, since), eq(summaries.userId, selectedUserId))
-    : gte(summaries.createdAt, since);
-
-  // 날짜별 집계는 DB에서 GROUP BY로 끝낸다(행을 전부 가져와 앱에서 세지 않는다).
-  const memoDay = sql<string>`to_char(${memos.createdAt}, 'YYYY-MM-DD')`;
-  const summaryDay = sql<string>`to_char(${summaries.createdAt}, 'YYYY-MM-DD')`;
-
-  const [memoDaily, summaryDaily, perUser] = await Promise.all([
-    db
-      .select({ day: memoDay, total: count() })
-      .from(memos)
-      .where(memoScope)
-      .groupBy(memoDay),
-    db
-      .select({ day: summaryDay, total: count() })
-      .from(summaries)
-      .where(summaryScope)
-      .groupBy(summaryDay),
-    // 사용자별 메모/요약 건수. 두 테이블을 한 번에 조인하면 카티전 곱으로
-    // 건수가 부풀려지므로 각각 서브쿼리로 센 뒤 붙인다.
-    db
-      .select({
-        id: users.id,
-        email: users.email,
-        status: users.status,
-        requestedAt: users.requestedAt,
-        createdAt: users.createdAt,
-        // sql 템플릿을 select 목록에 쓰면 drizzle이 컬럼의 테이블 접두어를 떼어내
-        // 상관 서브쿼리의 바깥 참조가 안쪽 테이블로 붙어버린다. $count는 접두어를
-        // 유지하므로 그대로 쓴다.
-        memoCount: db.$count(memos, eq(memos.userId, users.id)),
-        summaryCount: db.$count(summaries, eq(summaries.userId, users.id)),
-      })
-      .from(users)
-      .orderBy(
-        sql`case when ${users.status} = 'pending' then 0 else 1 end`,
-        desc(users.createdAt)
-      ),
+  const [{ users: perUser }, { trend }] = await Promise.all([
+    apiServerData<{ users: AdminUser[] }>("/api/admin/users"),
+    apiServerData<{ trend: DailyPoint[] }>(
+      `/api/admin/usage${selectedUserId ? `?user=${encodeURIComponent(selectedUserId)}` : ""}`
+    ),
   ]);
 
-  const memoByDay = new Map(memoDaily.map((row) => [row.day, row.total]));
-  const summaryByDay = new Map(summaryDaily.map((row) => [row.day, row.total]));
-
-  const trend: DailyPoint[] = dates.map((date) => ({
-    date,
-    memos: memoByDay.get(date) ?? 0,
-    summaries: summaryByDay.get(date) ?? 0,
-  }));
-
-  // 선택된 사용자가 있으면 그 사람만, 없으면 전체 합계.
   const scoped = selectedUserId
     ? perUser.filter((u) => u.id === selectedUserId)
     : perUser;
@@ -234,33 +172,14 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
   );
 }
 
-async function ensureDefaultCategory(userId: string) {
-  const existing = await db
-    .select({ id: categories.id })
-    .from(categories)
-    .where(eq(categories.userId, userId))
-    .limit(1);
-
-  if (existing.length > 0) return;
-
-  await db
-    .insert(categories)
-    .values({ userId, name: DEFAULT_CATEGORY_NAME });
-}
-
 async function setUserStatus(userId: string, status: UserStatus) {
   "use server";
-  const current = await auth();
-  if (current?.user?.email !== process.env.ADMIN_EMAIL) {
-    return;
-  }
-  await db.update(users).set({ status }).where(eq(users.id, userId));
-  if (status === "active") {
-    // memo.category_id가 NOT NULL이라 카테고리가 없으면 대시보드에서
-    // 메모를 아예 쓸 수 없다. 승인·재승인 시점에 기본 카테고리를 만들어
-    // 빈 상태 자체를 없앤다(이미 있으면 ensureDefaultCategory가 건너뛴다).
-    await ensureDefaultCategory(userId);
-  }
+  // 관리자 확인과 승인 시 기본 카테고리 보장은 API가 한다.
+  await apiServer(`/api/admin/users/${encodeURIComponent(userId)}/status`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ status }),
+  });
   refresh();
 }
 

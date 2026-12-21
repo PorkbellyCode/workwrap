@@ -1,5 +1,6 @@
 "use client";
 
+import { apiFetch } from "@/lib/api/client";
 import { useEffect, useRef, useState } from "react";
 import { Loader2, Mic } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -161,7 +162,7 @@ export default function RecordButton({
     const form = new FormData();
     form.append("audio", new File([blob], `memo.${extension}`, { type: blob.type }));
 
-    const res = await fetch("/api/transcribe", { method: "POST", body: form });
+    const res = await apiFetch("/api/transcribe", { method: "POST", body: form });
 
     // 스트림이 열리기 전 실패(401/400/413 등)는 일반 JSON 에러로 온다.
     if (!res.ok || !res.body) {

@@ -9,18 +9,14 @@ const withSerwist = withSerwistInit({
 });
 
 const nextConfig: NextConfig = {
-  // 작업 12 배포 스파이크: /api/_spike/* 만 FastAPI로 보낸다. 작업 13에서 /api/* 전체로 넓힌다.
-  // beforeFiles여야 app/api 라우트보다 먼저 적용된다.
+  // 백엔드는 FastAPI(api/)다. 브라우저는 같은 도메인의 /api/* 만 부르고, 여기서 FastAPI로 넘긴다.
+  // 같은 도메인이라 세션 쿠키·CORS 문제가 없다. 프록시 경유 SSE·Set-Cookie는 작업 12에서 확인했다.
   async rewrites() {
     const apiOrigin = process.env.API_ORIGIN;
-    if (!apiOrigin) return [];
-    return {
-      beforeFiles: [
-        { source: "/api/_spike/:path*", destination: `${apiOrigin}/api/_spike/:path*` },
-      ],
-      afterFiles: [],
-      fallback: [],
-    };
+    if (!apiOrigin) {
+      throw new Error("API_ORIGIN 환경변수가 없습니다.");
+    }
+    return [{ source: "/api/:path*", destination: `${apiOrigin}/api/:path*` }];
   },
 };
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { apiFetch } from "@/lib/api/client";
 import { useOptimistic, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2, MoreVertical, Plus } from "lucide-react";
@@ -58,7 +59,7 @@ export default function CategoryTabs({
     }
 
     setPending(true);
-    const res = await fetch("/api/categories", {
+    const res = await apiFetch("/api/categories", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ name: trimmed }),

@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { CalendarDays, Loader2, Mic, Sparkles, type LucideIcon } from "lucide-react";
-import { signIn } from "next-auth/react";
 import { Button } from "@/components/ui/button";
 import { ThemeToggle } from "@/components/theme-toggle";
 import WordmarkIntro from "@/components/wordmark-intro";
@@ -81,7 +80,10 @@ export default function LoginPage() {
           disabled={loading}
           onClick={() => {
             setLoading(true);
-            signIn("google", { redirectTo: "/dashboard" });
+            // 로그인은 FastAPI가 처리한다(같은 도메인 rewrite 경유). 끝나면 / 에서 상태별로 분기된다.
+            // Next 페이지가 아니라 FastAPI로 넘어가는 주소라 전체 페이지 이동이어야 한다.
+            // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+            window.location.assign("/api/auth/login/google");
           }}
         >
           {/* G 로고는 흰 원 위에 얹어 어두운 버튼(라이트 모드)에서도 형태가 산다. */}

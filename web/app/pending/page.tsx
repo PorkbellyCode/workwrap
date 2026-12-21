@@ -1,9 +1,6 @@
 import { redirect } from "next/navigation";
 import { refresh } from "next/cache";
-import { eq } from "drizzle-orm";
-import { auth, signOut } from "@/auth";
-import { db } from "@/lib/db";
-import { users } from "@/lib/db/schema";
+import { apiServer, getMe } from "@/lib/api/server";
 import Link from "next/link";
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
@@ -16,18 +13,12 @@ import {
 import { ThemeToggle } from "@/components/theme-toggle";
 
 export default async function PendingPage() {
-  const session = await auth();
-  if (!session?.user?.id) {
+  const me = await getMe();
+  if (!me) {
     redirect("/login");
   }
 
-  const [me] = await db
-    .select({ status: users.status, requestedAt: users.requestedAt })
-    .from(users)
-    .where(eq(users.id, session.user.id))
-    .limit(1);
-
-  if (me?.status === "active") {
+  if (me.status === "active") {
     redirect("/dashboard");
   }
 
@@ -56,8 +47,8 @@ export default async function PendingPage() {
           </CardTitle>
           <CardDescription>
             {me?.status === "suspended"
-              ? `${session.user.email} 계정은 현재 이용이 중지됐어요. 문의가 필요하면 관리자에게 연락해주세요.`
-              : `${session.user.email}로 로그인했어요. 이용하려면 관리자 승인이 필요해요.`}
+              ? `${me.email} 계정은 현재 이용이 중지됐어요. 문의가 필요하면 관리자에게 연락해주세요.`
+              : `${me.email}로 로그인했어요. 이용하려면 관리자 승인이 필요해요.`}
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
@@ -69,33 +60,8 @@ export default async function PendingPage() {
             <form
               action={async () => {
                 "use server";
-                const current = await auth();
-                if (!current?.user?.id || !current.user.email) return;
-
-                await db
-                  .update(users)
-                  .set({ requestedAt: new Date() })
-                  .where(eq(users.id, current.user.id));
-
-                try {
-                  await fetch("https://api.resend.com/emails", {
-                    method: "POST",
-                    headers: {
-                      Authorization: `Bearer ${process.env.AUTH_RESEND_KEY}`,
-                      "Content-Type": "application/json",
-                    },
-                    body: JSON.stringify({
-                      from: process.env.AUTH_EMAIL_FROM,
-                      to: process.env.ADMIN_EMAIL,
-                      subject: "Workwrap 이용 신청",
-                      text: `${current.user.email}님이 이용을 신청했어요. /admin 에서 승인해주세요.`,
-                    }),
-                  });
-                } catch {
-                  // 알림 메일 발송 실패는 신청 기록 자체를 막지 않는다.
-                  // 관리자는 /admin에서 신청 목록을 직접 확인할 수 있다.
-                }
-
+                // 기록·알림 메일은 API가 한다. 알림 실패는 신청을 막지 않는다(API 쪽 규칙).
+                await apiServer("/api/me/access-request", { method: "POST" });
                 refresh();
               }}
             >
@@ -115,12 +81,7 @@ export default async function PendingPage() {
             </Link>
           )}
 
-          <form
-            action={async () => {
-              "use server";
-              await signOut({ redirectTo: "/login" });
-            }}
-          >
+          <form method="post" action="/api/auth/logout">
             <Button type="submit" variant="ghost" size="sm">
               로그아웃
             </Button>
