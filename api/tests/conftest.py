@@ -79,3 +79,36 @@ def login(db, client):
         return token
 
     return _login
+
+
+from app.models import Category, Memo  # noqa: E402
+
+
+@pytest.fixture
+def make_category(db):
+    async def _make(user: User, name: str = "Work", **fields) -> Category:
+        category = Category(user_id=user.id, name=name, **fields)
+        db.add(category)
+        await db.commit()
+        return category
+
+    return _make
+
+
+@pytest.fixture
+def make_memo(db):
+    async def _make(category: Category, text: str = "메모", log_date: str = "2026-12-21", **fields) -> Memo:
+        from datetime import date
+
+        memo = Memo(
+            user_id=category.user_id,
+            category_id=category.id,
+            text=text,
+            log_date=date.fromisoformat(log_date),
+            **fields,
+        )
+        db.add(memo)
+        await db.commit()
+        return memo
+
+    return _make
