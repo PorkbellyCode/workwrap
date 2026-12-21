@@ -46,3 +46,36 @@ async def client():
     transport = httpx.ASGITransport(app=app)
     async with httpx.AsyncClient(transport=transport, base_url="http://testserver") as c:
         yield c
+
+
+from app.models import User, UserStatus  # noqa: E402
+
+
+@pytest.fixture
+def make_user(db):
+    counter = {"n": 0}
+
+    async def _make(status: str = "active", email: str | None = None, **fields) -> User:
+        counter["n"] += 1
+        user = User(
+            email=email or f"user{counter['n']}@example.com",
+            status=UserStatus(status),
+            **fields,
+        )
+        db.add(user)
+        await db.commit()
+        return user
+
+    return _make
+
+
+@pytest.fixture
+def login(db, client):
+    async def _login(user: User) -> str:
+        from app.auth.sessions import SESSION_COOKIE, create_session
+
+        token = await create_session(db, user.id)
+        client.cookies.set(SESSION_COOKIE, token)
+        return token
+
+    return _login
