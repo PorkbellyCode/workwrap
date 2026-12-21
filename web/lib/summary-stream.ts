@@ -1,6 +1,8 @@
 // /api/summaries의 SSE 응답을 끝까지 읽어 결과를 모은다.
 // 대시보드의 요약 시트와 요약 히스토리 화면이 같은 파싱을 쓰도록 한 곳에 뒀다.
 
+import { apiFetch } from "@/lib/api/client";
+
 export type SummaryStreamBody = {
   dateRange: { from: string; to: string };
   categoryId: string;
@@ -35,7 +37,7 @@ export async function streamSummary(
   body: SummaryStreamBody,
   onDelta: (accumulatedText: string) => void
 ): Promise<SummaryStreamResult> {
-  const res = await fetch("/api/summaries", {
+  const res = await apiFetch("/api/summaries", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),

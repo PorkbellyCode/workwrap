@@ -1,5 +1,6 @@
 "use client";
 
+import { apiFetch } from "@/lib/api/client";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2, Trash2 } from "lucide-react";
@@ -43,7 +44,7 @@ export default function CategoryManager({
     if (!name || name === category.name) return;
 
     setPendingId(category.id);
-    const res = await fetch(`/api/categories/${category.id}`, {
+    const res = await apiFetch(`/api/categories/${category.id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ name }),
@@ -63,7 +64,7 @@ export default function CategoryManager({
 
   async function remove(category: Category) {
     setPendingId(category.id);
-    const res = await fetch(`/api/categories/${category.id}`, {
+    const res = await apiFetch(`/api/categories/${category.id}`, {
       method: "DELETE",
     });
     setPendingId(null);

@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
-import { auth } from "@/auth";
+import { getMe } from "@/lib/api/server";
 
 export default async function Home() {
-  const session = await auth();
-  redirect(session?.user ? "/dashboard" : "/login");
+  const me = await getMe();
+  redirect(me ? "/dashboard" : "/login");
 }

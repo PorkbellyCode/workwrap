@@ -10,6 +10,7 @@ USERINFO = {
     "email": "new@example.com",
     "name": "새 사용자",
     "picture": "https://example.com/p.png",
+    "email_verified": True,
 }
 TOKENS = {"access_token": "at", "id_token": "it", "token_type": "Bearer", "expires_at": 123, "scope": "openid email profile"}
 
@@ -92,3 +93,27 @@ async def test_logout_without_session_still_redirects(client):
     res = await client.post("/api/auth/logout")
     assert res.status_code == 303
     assert res.headers["location"] == "/login"
+
+
+@pytest.fixture
+def google_unverified(monkeypatch):
+    async def _exchange(request):
+        return {**USERINFO, "email_verified": False}, TOKENS
+
+    monkeypatch.setattr(auth_router, "exchange_code", _exchange)
+
+
+async def test_unverified_email_cannot_create_user(client, db, google_unverified):
+    res = await client.get("/api/auth/callback/google?code=c&state=s")
+    assert res.status_code == 303
+    assert res.headers["location"] == "/login"
+    assert (await db.execute(select(User))).scalars().all() == []
+    assert (await db.execute(select(Session))).scalars().all() == []
+
+
+async def test_unverified_email_cannot_link_to_existing_admin(client, db, make_user, google_unverified):
+    await make_user(status="active", email="new@example.com")
+    res = await client.get("/api/auth/callback/google?code=c&state=s")
+    assert res.headers["location"] == "/login"
+    assert (await db.execute(select(Account))).scalars().all() == []
+    assert (await db.execute(select(Session))).scalars().all() == []

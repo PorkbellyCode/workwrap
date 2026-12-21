@@ -132,14 +132,18 @@ class FakeOpenAI:
     deltas: 흘려보낼 텍스트 조각들. fail_after: 그 개수만큼 흘린 뒤 예외.
     """
 
-    def __init__(self, deltas=("요약 ", "본문"), fail_after=None):
+    def __init__(self, deltas=("요약 ", "본문"), fail_after=None, on_stream=None):
         self.deltas = list(deltas)
         self.fail_after = fail_after
+        # 스트림이 첫 조각을 내기 직전에 호출되는 훅(스트리밍 중 상태를 검사할 때 쓴다).
+        self.on_stream = on_stream
         self.calls: list[dict] = []
         self.chat = SimpleNamespace(completions=SimpleNamespace(create=self._chat_create))
         self.audio = SimpleNamespace(transcriptions=SimpleNamespace(create=self._transcribe_create))
 
     async def _chat_stream(self):
+        if self.on_stream:
+            await self.on_stream()
         for i, delta in enumerate(self.deltas):
             if self.fail_after is not None and i >= self.fail_after:
                 raise RuntimeError("openai stream broke")
@@ -150,6 +154,8 @@ class FakeOpenAI:
         return self._chat_stream()
 
     async def _transcribe_stream(self):
+        if self.on_stream:
+            await self.on_stream()
         for i, delta in enumerate(self.deltas):
             if self.fail_after is not None and i >= self.fail_after:
                 raise RuntimeError("openai stream broke")
@@ -171,3 +177,17 @@ def fake_openai(monkeypatch):
         return fake
 
     return _install
+
+
+async def idle_in_transaction_count() -> int:
+    """이 DB에서 트랜잭션을 연 채 놀고 있는 연결 수(자기 자신 제외)."""
+    async with SessionLocal() as session:
+        return (
+            await session.execute(
+                text(
+                    "select count(*) from pg_stat_activity "
+                    "where datname = current_database() and state = 'idle in transaction' "
+                    "and pid <> pg_backend_pid()"
+                )
+            )
+        ).scalar_one()

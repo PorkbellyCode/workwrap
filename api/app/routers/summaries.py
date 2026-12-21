@@ -97,6 +97,10 @@ async def create_summary(
         [row.text for row in rows], category.name, user.context, category.context
     )
 
+    # 스트리밍은 최대 60초 걸린다. 요청 세션을 그동안 열어 두면 Neon 연결을 트랜잭션째 붙잡으므로
+    # 여기서 놓는다. 저장은 스트림 안에서 새 세션으로 한다.
+    await db.close()
+
     async def stream():
         content = ""
         try:

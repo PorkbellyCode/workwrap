@@ -1,15 +1,6 @@
-import { redirect } from "next/navigation";
-import { and, asc, eq, lt } from "drizzle-orm";
-import { auth } from "@/auth";
-import { db } from "@/lib/db";
-// 지역 변수 categories(탭 목록)와 이름이 겹쳐 테이블은 별칭으로 가져온다.
-import {
-  categories as categoryTable,
-  memos,
-  users,
-} from "@/lib/db/schema";
-import { listCategories } from "@/lib/db/categories";
+import { apiServerData, requireActiveMe } from "@/lib/api/server";
 import { todaySeoul } from "@/lib/date";
+import type { Category, Memo } from "./types";
 import TopNav from "@/components/top-nav";
 import { InstallPrompt } from "@/components/install-prompt";
 import { GuidePrompt } from "@/components/guide-prompt";
@@ -21,105 +12,36 @@ const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 export default async function DashboardPage({
   searchParams,
 }: PageProps<"/dashboard">) {
-  const session = await auth();
-  if (!session?.user?.id) {
-    redirect("/login");
-  }
-  const userId = session.user.id;
-
-  const [me] = await db
-    .select({ status: users.status, context: users.context })
-    .from(users)
-    .where(eq(users.id, userId))
-    .limit(1);
-
-  if (me?.status !== "active") {
-    redirect("/pending");
-  }
+  const me = await requireActiveMe();
 
   const params = await searchParams;
   const rawDate = params.date;
-  // 날짜를 지정하지 않은 첫 진입에서만 서버가 '오늘'을 정한다.
-  // 이후에는 화면에서 고른 날짜가 URL에 남아 그대로 쓰인다.
   const date =
     typeof rawDate === "string" && DATE_PATTERN.test(rawDate)
       ? rawDate
       : todaySeoul();
 
-  const categories = await listCategories(userId);
+  const { categories } = await apiServerData<{ categories: (Category & { context: string | null })[] }>(
+    "/api/categories"
+  );
 
   const rawCategory = params.category;
-  // '전체' 탭이 없으므로 항상 카테고리 하나를 보고 있다.
-  // 지정하지 않았거나 없는 카테고리를 가리키면(삭제된 뒤 링크로 들어온 경우)
-  // 첫 번째 카테고리로 떨어뜨린다. 카테고리는 최소 1개가 보장된다.
-  const selectedCategoryId =
-    typeof rawCategory === "string" &&
-    categories.some((category) => category.id === rawCategory)
-      ? rawCategory
-      : categories[0].id;
+  const selectedCategory =
+    (typeof rawCategory === "string" &&
+      categories.find((category) => category.id === rawCategory)) ||
+    categories[0];
+  const selectedCategoryId = selectedCategory.id;
 
-  const [selectedCategory] = await db
-    .select({ context: categoryTable.context })
-    .from(categoryTable)
-    .where(eq(categoryTable.id, selectedCategoryId))
-    .limit(1);
-
-  const rows = await db
-    .select({
-      id: memos.id,
-      categoryId: memos.categoryId,
-      logDate: memos.logDate,
-      text: memos.text,
-      audioUrl: memos.audioUrl,
-      pinned: memos.pinned,
-      createdAt: memos.createdAt,
-    })
-    .from(memos)
-    .where(
-      and(
-        eq(memos.userId, userId),
-        eq(memos.logDate, date),
-        eq(memos.categoryId, selectedCategoryId)
-      )
-    )
-    .orderBy(asc(memos.createdAt));
-
-  const initialMemos = rows.map((memo) => ({
-    ...memo,
-    createdAt: memo.createdAt.toISOString(),
-  }));
-
-  // 이전 날짜에 고정해 두고 아직 해제하지 않은 메모. 오늘 화면에서만 보여준다 —
-  // 과거 날짜를 볼 때 "그 시점에 고정돼 있던 것"까지 재구성하려면 고정·해제 이력이 필요한데,
-  // 그 화면에서 고정된 메모를 찾을 이유가 아직 없다.
-  const pinnedRows =
+  const query = `date=${date}&category=${encodeURIComponent(selectedCategoryId)}`;
+  // 서로 독립인 두 조회라 함께 보낸다. 고정 메모는 오늘 화면에서만, 이전 날짜에 고정해 둔 것을 따라오게 한다.
+  const [{ memos: initialMemos }, pinnedMemos] = await Promise.all([
+    apiServerData<{ memos: Memo[] }>(`/api/memos?${query}`),
     date === todaySeoul()
-      ? await db
-          .select({
-            id: memos.id,
-            categoryId: memos.categoryId,
-            logDate: memos.logDate,
-            text: memos.text,
-            audioUrl: memos.audioUrl,
-            pinned: memos.pinned,
-            createdAt: memos.createdAt,
-          })
-          .from(memos)
-          .where(
-            and(
-              eq(memos.userId, userId),
-              eq(memos.categoryId, selectedCategoryId),
-              eq(memos.pinned, true),
-              lt(memos.logDate, date)
-            )
-          )
-          .orderBy(asc(memos.logDate), asc(memos.createdAt))
-      : [];
-
-  const pinnedMemos = pinnedRows.map((memo) => ({
-    ...memo,
-    createdAt: memo.createdAt.toISOString(),
-  }));
+      ? apiServerData<{ memos: Memo[] }>(
+          `/api/memos/pinned?category=${encodeURIComponent(selectedCategoryId)}&before=${date}`
+        ).then((res) => res.memos)
+      : Promise.resolve([] as Memo[]),
+  ]);
 
   return (
     // 화면 높이에 맞춘 앱 셸. 메모가 몇 개든 입력창과 녹음 버튼이 같은 자리에 있고,

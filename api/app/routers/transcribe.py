@@ -1,10 +1,12 @@
 import logging
 
 from fastapi import APIRouter, Depends, Request
+from sqlalchemy.ext.asyncio import AsyncSession
 from fastapi.responses import StreamingResponse
 from starlette.datastructures import UploadFile
 
 from app.auth.deps import active_user
+from app.db import get_db
 from app.errors import ApiError
 from app.models import User
 from app.services.transcription import MAX_AUDIO_BYTES, stream_transcription
@@ -15,7 +17,12 @@ router = APIRouter(prefix="/api/transcribe")
 
 
 @router.post("")
-async def transcribe(request: Request, _: User = Depends(active_user)):
+async def transcribe(
+    request: Request,
+    _: User = Depends(active_user),
+    # active_user가 쓴 것과 같은 요청 세션(FastAPI가 의존성을 캐시한다). 스트리밍 전에 놓기 위해 받는다.
+    db: AsyncSession = Depends(get_db),
+):
     try:
         form = await request.form()
     except Exception:
@@ -28,6 +35,9 @@ async def transcribe(request: Request, _: User = Depends(active_user)):
         raise ApiError(
             "AUDIO_TOO_LARGE", "녹음이 너무 깁니다. 25MB 이하로 나눠서 녹음해주세요.", 413
         )
+
+    # 전사 스트리밍 동안 인증에 쓴 DB 연결을 붙잡지 않는다.
+    await db.close()
 
     async def stream():
         try:

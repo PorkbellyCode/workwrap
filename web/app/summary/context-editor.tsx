@@ -1,5 +1,6 @@
 "use client";
 
+import { apiFetch } from "@/lib/api/client";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { ChevronRight } from "lucide-react";
@@ -79,7 +80,7 @@ export default function ContextEditor({
     if (!target || draft.trim() === saved[target].trim()) return;
 
     const url = target === "me" ? "/api/me" : `/api/categories/${categoryId}`;
-    const request = fetch(url, {
+    const request = apiFetch(url, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ context: draft }),
