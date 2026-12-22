@@ -58,7 +58,7 @@ async def transcribe(client: AsyncOpenAI, path: Path, prompt: str | None, model:
     text = ""
     usage = None
     stream = await client.audio.transcriptions.create(
-        file=(path.name, path.read_bytes(), "audio/mp4"),
+        file=(path.name, path.read_bytes(), "audio/wav" if path.suffix == ".wav" else "audio/mp4"),
         model=model,
         language="ko",
         stream=True,
@@ -122,6 +122,7 @@ async def main() -> None:
         default="none",
         help="context: 카테고리 배경정보를 prompt로 / recent: 직전 메모 전사 5개를 prompt로",
     )
+    ap.add_argument("--ext", default="m4a", help="녹음 파일 확장자 (전처리 변형은 wav)")
     ap.add_argument("--no-summary", action="store_true", help="전사만 측정")
     ap.add_argument("--rescore", action="store_true", help="API를 다시 부르지 않고 저장된 결과만 다시 채점")
     args = ap.parse_args()
@@ -144,7 +145,7 @@ async def main() -> None:
         if args.prompt_mode == "recent":
             # 실제 앱에서처럼 앞서 남긴 메모(이 실행의 전사 결과, 오인식 포함)만 쓴다.
             prompt = "\n".join(m["hyp"] for m in memos[-5:]) or None
-        result = await transcribe(client, args.audio / f"{case['id']}.m4a", prompt, args.model)
+        result = await transcribe(client, args.audio / f"{case['id']}.{args.ext}", prompt, args.model)
         ref, hyp = normalize(case["text"]), normalize(result["text"])
         hits = [name for name, pat in case["keywords"] if matches(pat, result["text"])]
         memos.append({
