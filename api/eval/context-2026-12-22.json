@@ -1,0 +1,4 @@
+{
+  "user": "90년생 남성, 3년차 웹 개발자(프론트엔드: React·Next.js·TypeScript). 회사에서는 Vue·Spring Boot로 MES·물류 시스템을 개발한다. 이직을 준비하며 사이드 프로젝트로 Python·AI 등 다양한 기술을 배우는 중",
+  "category": "WorkWrap(워크랩): 작업 중 남긴 음성 메모를 전사·누적하고 날짜별로 정리·요약해주는 모바일 PWA. 형준의 이직 포트폴리오용 사이드 프로젝트.\n\n구성\n- 웹: Next.js (레포 web/, Vercel 프로젝트 workwrap)\n- 백엔드: FastAPI·Python (레포 api/, Vercel 프로젝트 workwrap-api)\n- DB: Neon Postgres (싱가포르 리전), SQLAlchemy·Alembic\n- 인증: Google 로그인(Authlib) + DB 세션 쿠키\n- AI: OpenAI — 전사 gpt-4o-mini-transcribe, 요약 gpt-5.6-luna\n\n메모 속 표현\n- \"웹 쪽\"·\"프론트\" = Next.js, \"백엔드\"·\"API 쪽\"·\"파이썬 쪽\" = FastAPI, \"디비\" = Neon\n- \"SW\"·\"서비스 워커\" = PWA 서비스 워커(Serwist)\n- 리전: sin1 = 싱가포르, iad1 = 미국 워싱턴\n- SSE = 전사·요약 스트리밍 응답, 콜드 스타트 = 잠든 서버가 깨어나는 지연\n- 도윤님 = 코드 리뷰를 봐주는 사람"
+}
