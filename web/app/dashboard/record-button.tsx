@@ -34,9 +34,12 @@ function pickMimeType() {
 // 녹음 순간이 이 서비스의 핵심 동작이라 화면에서 유일하게 움직이는 곳으로 둔다.
 // 양옆 칸은 대기 중에도 자리를 차지해 버튼이 가운데에서 움직이지 않는다.
 export default function RecordButton({
+  categoryId,
   onTranscript,
   onError,
 }: {
+  // 서버가 이 카테고리의 배경정보에서 용어 힌트를 만들어 전사 정확도를 높인다.
+  categoryId: string;
   // 전사가 진행되는 동안 누적 텍스트로 반복 호출된다.
   onTranscript: (text: string) => void;
   onError: (message: string) => void;
@@ -161,6 +164,7 @@ export default function RecordButton({
 
     const form = new FormData();
     form.append("audio", new File([blob], `memo.${extension}`, { type: blob.type }));
+    form.append("categoryId", categoryId);
 
     const res = await apiFetch("/api/transcribe", { method: "POST", body: form });
 

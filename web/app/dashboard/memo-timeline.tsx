@@ -589,6 +589,7 @@ export default function MemoTimeline({
 
         {/* 메인 기능이라 터치 타겟을 크게 잡는다(64px, HIG 44pt 이상). */}
         <RecordButton
+          categoryId={categoryId}
           onTranscript={(transcript) => {
             setError("");
             setText(transcript);

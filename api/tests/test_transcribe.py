@@ -87,3 +87,44 @@ async def test_request_db_session_released_before_streaming(client, make_user, l
     fake_openai(on_stream=_check)
     await client.post("/api/transcribe", files=_audio())
     assert seen == [0]
+
+
+# --- 용어 힌트: 카테고리 배경정보에서 받아 적기 어려운 말을 뽑아 전사 prompt로 넘긴다 ---
+
+
+async def test_sends_terms_from_category_context_as_prompt(client, make_user, login, make_category, fake_openai):
+    user = await make_user()
+    await login(user)
+    category = await make_category(user, context="인증은 Authlib, 설정은 vercel.json. 도윤님이 리뷰함. Authlib 재등장")
+    fake = fake_openai()
+    res = await client.post("/api/transcribe", files=_audio(), data={"categoryId": category.id})
+    assert res.status_code == 200
+    assert fake.calls[0]["prompt"] == "Authlib, vercel.json, 도윤님"
+
+
+async def test_no_prompt_without_category(client, make_user, login, fake_openai):
+    await login(await make_user())
+    fake = fake_openai()
+    await client.post("/api/transcribe", files=_audio())
+    assert "prompt" not in fake.calls[0]
+
+
+async def test_no_prompt_when_category_has_no_terms(client, make_user, login, make_category, fake_openai):
+    user = await make_user()
+    await login(user)
+    category = await make_category(user, context="그냥 한국어 설명뿐")
+    fake = fake_openai()
+    await client.post("/api/transcribe", files=_audio(), data={"categoryId": category.id})
+    assert "prompt" not in fake.calls[0]
+
+
+async def test_other_users_category_is_400_without_openai(client, make_user, login, make_category, fake_openai):
+    me = await make_user()
+    other = await make_user(email="other@example.com")
+    category = await make_category(other, context="Authlib")
+    await login(me)
+    fake = fake_openai()
+    res = await client.post("/api/transcribe", files=_audio(), data={"categoryId": category.id})
+    assert res.status_code == 400
+    assert res.json()["error"]["code"] == "INVALID_CATEGORY"
+    assert fake.calls == []
