@@ -12,6 +12,7 @@ OPENAI_API_KEY가 필요하다. 녹음 파일(개인 음성)은 레포에 넣지
 
 import argparse
 import asyncio
+import io
 import json
 import re
 import statistics
@@ -21,7 +22,17 @@ from pathlib import Path
 from openai import AsyncOpenAI
 
 from app.services.summary import SUMMARY_MODEL, build_summary_messages
-from app.services.transcription import TRANSCRIBE_MODEL, extract_terms
+from starlette.datastructures import UploadFile
+
+from app.services import openai_client
+from app.services.transcription import (
+    MAX_LEARNED_TERMS,
+    TRANSCRIBE_MODEL,
+    build_keywords,
+    extract_terms,
+    learn_terms,
+    stream_transcription,
+)
 
 HERE = Path(__file__).parent
 CASES = json.loads((HERE / "cases.json").read_text())
@@ -51,8 +62,13 @@ def matches(pattern: str, text: str) -> bool:
     return re.search(pattern, text, re.IGNORECASE) is not None
 
 
-async def transcribe(client: AsyncOpenAI, path: Path, prompt: str | None, model: str) -> dict:
+async def transcribe(
+    client: AsyncOpenAI, path: Path, prompt: str | None, model: str, keywords: list[str] | None = None
+) -> dict:
     extra = {"prompt": prompt} if prompt else {}
+    if keywords is not None:
+        # gpt-transcribe 전용: 용어는 keywords로, 한국어·영어 섞인 말은 languages로 알린다.
+        extra = {"extra_body": {"keywords": keywords, "languages": ["ko", "en"]}}
     started = time.perf_counter()
     first = None
     text = ""
@@ -60,7 +76,7 @@ async def transcribe(client: AsyncOpenAI, path: Path, prompt: str | None, model:
     stream = await client.audio.transcriptions.create(
         file=(path.name, path.read_bytes(), "audio/wav" if path.suffix == ".wav" else "audio/mp4"),
         model=model,
-        language="ko",
+        **({} if keywords is not None else {"language": "ko"}),
         stream=True,
         **extra,
     )
@@ -101,6 +117,35 @@ async def summarize(client: AsyncOpenAI, texts: list[str], user_ctx: str | None,
     return {"content": content, "first_s": round(first or 0, 2), "total_s": round(time.perf_counter() - started, 2), "usage": usage}
 
 
+def score_memo(case: dict, result: dict) -> dict:
+    ref, hyp = normalize(case["text"]), normalize(result["text"])
+    hits = [name for name, pat in case["keywords"] if matches(pat, result["text"])]
+    return {
+        **case,
+        "hyp": result["text"],
+        "errors": edit_distance(ref, hyp),
+        "chars": len(ref),
+        "keywords_hit": hits,
+        "keywords_miss": [name for name, _ in case["keywords"] if name not in hits],
+        **{k: result.get(k) for k in ("first_s", "total_s", "usage")},
+    }
+
+
+async def transcribe_like_service(path: Path, keywords: list[str], corrections: list[tuple[str, str]]) -> dict:
+    """서비스의 stream_transcription을 그대로 호출한다 — 모델·힌트·바꿔치기가 운영과 같다."""
+    upload = UploadFile(file=io.BytesIO(path.read_bytes()), filename=path.name)
+    started = time.perf_counter()
+    first = None
+    text = ""
+    async for kind, piece in stream_transcription(upload, keywords, corrections):
+        if kind == "delta" and first is None:
+            first = time.perf_counter() - started
+        elif kind == "done":
+            text = piece
+    total = time.perf_counter() - started
+    return {"text": text, "first_s": round(first or total, 2), "total_s": round(total, 2), "usage": None}
+
+
 def score_summary(day: str, content: str) -> dict:
     key = CASES["summary_keys"][day]
     kept = [name for name, pat in key["must"] if matches(pat, content)]
@@ -118,10 +163,12 @@ async def main() -> None:
     ap.add_argument("--model", default=TRANSCRIBE_MODEL, help="전사 모델")
     ap.add_argument(
         "--prompt-mode",
-        choices=["none", "file", "context", "terms", "recent"],
+        choices=["none", "file", "context", "terms", "recent", "service"],
         default="none",
-        help="context: 카테고리 배경정보를 prompt로 / recent: 직전 메모 전사 5개를 prompt로",
+        help="context: 배경정보 전체를 prompt로 / terms: 용어만 / recent: 직전 메모 5개 / service: 서비스 코드 그대로(배운 용어 포함)",
     )
+    ap.add_argument("--keywords", action="store_true", help="prompt 대신 gpt-transcribe의 keywords·languages로 용어 전달")
+    ap.add_argument("--learned-from", help="service 모드: 이 결과에서 배운 용어로 시작 (다음 주 상황)")
     ap.add_argument("--ext", default="m4a", help="녹음 파일 확장자 (전처리 변형은 wav)")
     ap.add_argument("--no-summary", action="store_true", help="전사만 측정")
     ap.add_argument("--rescore", action="store_true", help="API를 다시 부르지 않고 저장된 결과만 다시 채점")
@@ -140,23 +187,34 @@ async def main() -> None:
         prompt = extract_terms(ctx["category"])
     client = AsyncOpenAI()
 
+    # service 모드: 매 메모 뒤에 사용자가 대본대로 고쳐 저장했다고 보고 (들린 말, 용어)를 쌓는다(최근 것이 앞).
+    learned: list[list] = []
+    if args.learned_from:
+        learned = json.loads((HERE / "results" / f"{args.learned_from}.json").read_text())["learned"]
+    if args.prompt_mode == "service":
+        openai_client.get_openai = lambda: client  # 서비스 코드가 같은 클라이언트를 쓰게
+
     memos = []
     for case in CASES["memos"]:
+        if args.prompt_mode == "service":
+            result = await transcribe_like_service(
+                args.audio / f"{case['id']}.{args.ext}",
+                build_keywords(ctx["category"], [t for _, t in learned[:MAX_LEARNED_TERMS]]),
+                [(h, t) for h, t in learned if h],
+            )
+            memos.append(score_memo(case, result))
+            known = {(h, t.lower()) for h, t in learned}
+            learned = [[h, t] for h, t in learn_terms(result["text"], case["text"]) if (h, t.lower()) not in known] + learned
+            print(f"{case['id']} {memos[-1]['errors']}/{memos[-1]['chars']}  {result['text']}", flush=True)
+            continue
         if args.prompt_mode == "recent":
             # 실제 앱에서처럼 앞서 남긴 메모(이 실행의 전사 결과, 오인식 포함)만 쓴다.
             prompt = "\n".join(m["hyp"] for m in memos[-5:]) or None
-        result = await transcribe(client, args.audio / f"{case['id']}.{args.ext}", prompt, args.model)
-        ref, hyp = normalize(case["text"]), normalize(result["text"])
-        hits = [name for name, pat in case["keywords"] if matches(pat, result["text"])]
-        memos.append({
-            **case,
-            "hyp": result["text"],
-            "errors": edit_distance(ref, hyp),
-            "chars": len(ref),
-            "keywords_hit": hits,
-            "keywords_miss": [name for name, _ in case["keywords"] if name not in hits],
-            **{k: result[k] for k in ("first_s", "total_s", "usage")},
-        })
+        keywords = [t.strip() for t in prompt.split(",")] if (args.keywords and prompt) else ([] if args.keywords else None)
+        result = await transcribe(
+            client, args.audio / f"{case['id']}.{args.ext}", None if args.keywords else prompt, args.model, keywords
+        )
+        memos.append(score_memo(case, result))
         print(f"{case['id']} {memos[-1]['errors']}/{memos[-1]['chars']}  {result['text']}", flush=True)
 
     summaries = {}
@@ -168,7 +226,7 @@ async def main() -> None:
             summaries[f"{day}-{source}"] = {**result, **score_summary(day, result["content"])}
             print(f"요약 {day} {source}: {summaries[f'{day}-{source}']['kept']}/{summaries[f'{day}-{source}']['total']}", flush=True)
 
-    out = {"label": args.label, "model": args.model, "prompt_mode": args.prompt_mode, "context": ctx, "memos": memos, "summaries": summaries}
+    out = {"label": args.label, "model": args.model, "prompt_mode": args.prompt_mode, "learned": learned, "context": ctx, "memos": memos, "summaries": summaries}
     results = HERE / "results"
     results.mkdir(exist_ok=True)
     (results / f"{args.label}.json").write_text(json.dumps(out, ensure_ascii=False, indent=2))
