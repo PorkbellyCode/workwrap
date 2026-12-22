@@ -2,14 +2,16 @@ from datetime import date
 
 from fastapi import APIRouter, Depends, Request, Response
 from sqlalchemy import select
+from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.deps import active_user
 from app.db import get_db
 from app.errors import ApiError
-from app.models import Category, Memo, User
+from app.models import Category, CategoryTerm, Memo, User
 from app.request_body import field, read_json
-from app.util import DATE_PATTERN, iso_utc, today_seoul
+from app.services.transcription import learn_terms
+from app.util import DATE_PATTERN, create_id, iso_utc, today_seoul
 
 router = APIRouter(prefix="/api/memos")
 
@@ -46,6 +48,8 @@ async def create_memo(
     audio_url = field(body, "audioUrl") if isinstance(field(body, "audioUrl"), str) else None
     category_id = field(body, "categoryId") if isinstance(field(body, "categoryId"), str) else ""
     log_date = parse_date(field(body, "logDate"))
+    # 녹음으로 받은 원래 전사문. 손으로 쓴 메모면 없다.
+    transcript = field(body, "transcript") if isinstance(field(body, "transcript"), str) else None
 
     if not text:
         raise ApiError("INVALID_TEXT", "메모 텍스트가 비어있습니다.", 400)
@@ -59,9 +63,28 @@ async def create_memo(
         raise ApiError("INVALID_CATEGORY", "카테고리를 찾을 수 없습니다.", 400)
 
     memo = Memo(
-        user_id=user.id, category_id=category_id, log_date=log_date, text=text, audio_url=audio_url
+        user_id=user.id,
+        category_id=category_id,
+        log_date=log_date,
+        text=text,
+        audio_url=audio_url,
+        transcript=transcript,
     )
     db.add(memo)
+    if transcript:
+        learned = learn_terms(transcript, text)
+        if learned:
+            # 이미 있는 (들린 말, 용어) 쌍(용어는 대소문자 무시)은 유니크 인덱스에 걸려 조용히 건너뛴다.
+            await db.execute(
+                pg_insert(CategoryTerm)
+                .values(
+                    [
+                        {"id": create_id("term"), "category_id": category_id, "heard": heard, "term": term}
+                        for heard, term in learned
+                    ]
+                )
+                .on_conflict_do_nothing()
+            )
     await db.commit()
     await db.refresh(memo)
     return memo_json(memo)

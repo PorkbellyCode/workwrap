@@ -8,8 +8,15 @@ from starlette.datastructures import UploadFile
 from app.auth.deps import active_user
 from app.db import get_db
 from app.errors import ApiError
-from app.models import Category, User
-from app.services.transcription import MAX_AUDIO_BYTES, extract_terms, stream_transcription
+from sqlalchemy import select
+
+from app.models import Category, CategoryTerm, User
+from app.services.transcription import (
+    MAX_AUDIO_BYTES,
+    MAX_LEARNED_TERMS,
+    build_keywords,
+    stream_transcription,
+)
 from app.sse import SSE_HEADERS, sse_event
 
 logger = logging.getLogger(__name__)
@@ -36,21 +43,30 @@ async def transcribe(
             "AUDIO_TOO_LARGE", "녹음이 너무 깁니다. 25MB 이하로 나눠서 녹음해주세요.", 413
         )
 
-    # 녹음한 카테고리의 배경정보에서 용어 힌트를 만든다. categoryId 없이 오는 요청은 힌트 없이 전사한다.
-    prompt = None
+    # 녹음한 카테고리의 배경정보와 배운 용어로 힌트를 만든다. categoryId 없이 오는 요청은 힌트 없이 전사한다.
+    keywords: list[str] = []
+    corrections: list[tuple[str, str]] = []
     category_id = form.get("categoryId")
     if isinstance(category_id, str) and category_id:
         category = await db.get(Category, category_id)
         if category is None or category.user_id != user.id:
             raise ApiError("INVALID_CATEGORY", "카테고리를 찾을 수 없습니다.", 400)
-        prompt = extract_terms(category.context)
+        learned = (
+            await db.execute(
+                select(CategoryTerm.heard, CategoryTerm.term)
+                .where(CategoryTerm.category_id == category.id)
+                .order_by(CategoryTerm.created_at.desc())
+            )
+        ).all()
+        keywords = build_keywords(category.context, [term for _, term in learned[:MAX_LEARNED_TERMS]])
+        corrections = [(heard, term) for heard, term in learned if heard]
 
     # 전사 스트리밍 동안 인증에 쓴 DB 연결을 붙잡지 않는다.
     await db.close()
 
     async def stream():
         try:
-            async for kind, text in stream_transcription(audio, prompt):
+            async for kind, text in stream_transcription(audio, keywords, corrections):
                 yield sse_event({"type": kind, "text": text})
         except Exception:
             logger.exception("transcribe stream failed")

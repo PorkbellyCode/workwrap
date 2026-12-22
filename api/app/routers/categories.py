@@ -6,8 +6,9 @@ from app.auth.deps import active_user
 from app.constants import DEFAULT_CATEGORY_NAME, MAX_CATEGORIES, MAX_CONTEXT_LENGTH
 from app.db import get_db
 from app.errors import ApiError
-from app.models import Category, Memo, User
+from app.models import Category, CategoryTerm, Memo, User
 from app.request_body import field, read_json
+from app.util import iso_utc
 
 router = APIRouter(prefix="/api/categories")
 
@@ -119,5 +120,51 @@ async def delete_category(
     if len(owned) <= 1:
         raise ApiError("LAST_CATEGORY", "마지막 카테고리는 삭제할 수 없습니다.", 409)
     await db.delete(target)
+    await db.commit()
+    return Response(status_code=204)
+
+
+async def _owned_category(db: AsyncSession, user_id: str, category_id: str) -> Category:
+    category = await db.scalar(
+        select(Category).where(Category.id == category_id, Category.user_id == user_id)
+    )
+    if category is None:
+        raise ApiError("NOT_FOUND", "카테고리를 찾을 수 없습니다.", 404)
+    return category
+
+
+@router.get("/{category_id}/terms")
+async def list_terms(
+    category_id: str, user: User = Depends(active_user), db: AsyncSession = Depends(get_db)
+):
+    """전사 수정에서 배운 용어. 최근 것부터."""
+    await _owned_category(db, user.id, category_id)
+    terms = await db.scalars(
+        select(CategoryTerm)
+        .where(CategoryTerm.category_id == category_id)
+        .order_by(CategoryTerm.created_at.desc())
+    )
+    return {
+        "terms": [
+            {"id": t.id, "term": t.term, "heard": t.heard, "createdAt": iso_utc(t.created_at)}
+            for t in terms
+        ]
+    }
+
+
+@router.delete("/{category_id}/terms/{term_id}", status_code=204)
+async def delete_term(
+    category_id: str,
+    term_id: str,
+    user: User = Depends(active_user),
+    db: AsyncSession = Depends(get_db),
+):
+    await _owned_category(db, user.id, category_id)
+    term = await db.scalar(
+        select(CategoryTerm).where(CategoryTerm.id == term_id, CategoryTerm.category_id == category_id)
+    )
+    if term is None:
+        raise ApiError("NOT_FOUND", "용어를 찾을 수 없습니다.", 404)
+    await db.delete(term)
     await db.commit()
     return Response(status_code=204)

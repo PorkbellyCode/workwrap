@@ -1,0 +1,1113 @@
+{
+  "label": "M-gpt-transcribe-2",
+  "model": "gpt-transcribe",
+  "prompt_mode": "terms",
+  "learned": [],
+  "context": {
+    "user": "90년생 남성, 3년차 웹 개발자(프론트엔드: React·Next.js·TypeScript). 회사에서는 Vue·Spring Boot로 MES·물류 시스템을 개발한다. 이직을 준비하며 사이드 프로젝트로 Python·AI 등 다양한 기술을 배우는 중",
+    "category": "WorkWrap(워크랩): 작업 중 남긴 음성 메모를 전사·누적하고 날짜별로 정리·요약해주는 모바일 PWA. 형준의 이직 포트폴리오용 사이드 프로젝트.\n\n구성\n- 웹: Next.js (레포 web/, Vercel 프로젝트 workwrap)\n- 백엔드: FastAPI·Python (레포 api/, Vercel 프로젝트 workwrap-api)\n- DB: Neon Postgres (싱가포르 리전), SQLAlchemy·Alembic\n- 인증: Google 로그인(Authlib) + DB 세션 쿠키\n- AI: OpenAI — 전사 gpt-4o-mini-transcribe, 요약 gpt-5.6-luna\n\n메모 속 표현\n- \"웹 쪽\"·\"프론트\" = Next.js, \"백엔드\"·\"API 쪽\"·\"파이썬 쪽\" = FastAPI, \"디비\" = Neon\n- \"SW\"·\"서비스 워커\" = PWA 서비스 워커(Serwist)\n- 리전: sin1 = 싱가포르, iad1 = 미국 워싱턴\n- SSE = 전사·요약 스트리밍 응답, 콜드 스타트 = 잠든 서버가 깨어나는 지연\n- 도윤님 = 코드 리뷰를 봐주는 사람"
+  },
+  "memos": [
+    {
+      "id": "1-1",
+      "day": 1,
+      "cond": "조용함",
+      "text": "FastAPI로 백엔드 옮기기로 결정. 프론트는 Next.js 그대로 둠.",
+      "keywords": [
+        [
+          "FastAPI",
+          "fastapi"
+        ],
+        [
+          "Next.js",
+          "next\\.?js"
+        ]
+      ],
+      "hyp": "FastAPI로 백엔드 옮기기로 결정, 프론트는 Next.js 그대로 둠.",
+      "errors": 0,
+      "chars": 31,
+      "keywords_hit": [
+        "FastAPI",
+        "Next.js"
+      ],
+      "keywords_miss": [],
+      "first_s": 0.7,
+      "total_s": 0.8,
+      "usage": {
+        "input_tokens": null,
+        "output_tokens": null,
+        "total_tokens": null,
+        "type": "duration",
+        "input_token_details": null,
+        "seconds": 11
+      }
+    },
+    {
+      "id": "1-2",
+      "day": 1,
+      "cond": "조용함",
+      "text": "인증은 DB 세션이랑 쿠키로 가고 Redis는 일단 보류. 사용자가 3명에서 5명이라 세션 조회 비용이 문제가 안 됨.",
+      "keywords": [
+        [
+          "DB 세션",
+          "(db|디비)\\s?세션"
+        ],
+        [
+          "Redis",
+          "redis"
+        ],
+        [
+          "보류",
+          "보류"
+        ],
+        [
+          "3명에서 5명",
+          "(3|세)\\s?명에서\\s?(5|다섯)\\s?명"
+        ]
+      ],
+      "hyp": "인증은 DB 세션이랑 쿠키로 가고 Redis는 일단 보류. 사용자가 세 명에서 다섯 명이라 세션 조회 비용이 문제가 안 돼.",
+      "errors": 2,
+      "chars": 48,
+      "keywords_hit": [
+        "DB 세션",
+        "Redis",
+        "보류",
+        "3명에서 5명"
+      ],
+      "keywords_miss": [],
+      "first_s": 0.37,
+      "total_s": 0.55,
+      "usage": {
+        "input_tokens": null,
+        "output_tokens": null,
+        "total_tokens": null,
+        "type": "duration",
+        "input_token_details": null,
+        "seconds": 12
+      }
+    },
+    {
+      "id": "1-3",
+      "day": 1,
+      "cond": "소음",
+      "text": "ORM은 SQLAlchemy 2.0, 마이그레이션은 Alembic으로 감. 드리즐 마이그레이션은 0013까지 적용돼 있는 거 확인함.",
+      "keywords": [
+        [
+          "SQLAlchemy",
+          "sqlalchemy"
+        ],
+        [
+          "2.0",
+          "2\\.0"
+        ],
+        [
+          "Alembic",
+          "alembic"
+        ],
+        [
+          "0013",
+          "0*13"
+        ]
+      ],
+      "hyp": "ORM은 SQLAlchemy 2.0, 마이그레이션은 Alembic으로 간다. 트리거 마이그레이션은 13까지 적용되어 있는 거 확인했어.",
+      "errors": 10,
+      "chars": 58,
+      "keywords_hit": [
+        "SQLAlchemy",
+        "2.0",
+        "Alembic",
+        "0013"
+      ],
+      "keywords_miss": [],
+      "first_s": 0.48,
+      "total_s": 0.69,
+      "usage": {
+        "input_tokens": null,
+        "output_tokens": null,
+        "total_tokens": null,
+        "type": "duration",
+        "input_token_details": null,
+        "seconds": 12
+      }
+    },
+    {
+      "id": "1-4",
+      "day": 1,
+      "cond": "조용함",
+      "text": "점심은 회사 앞 국밥집.",
+      "keywords": [],
+      "hyp": "점심은 회사 앞 국밥집.",
+      "errors": 0,
+      "chars": 9,
+      "keywords_hit": [],
+      "keywords_miss": [],
+      "first_s": 0.39,
+      "total_s": 0.4,
+      "usage": {
+        "input_tokens": null,
+        "output_tokens": null,
+        "total_tokens": null,
+        "type": "duration",
+        "input_token_details": null,
+        "seconds": 8
+      }
+    },
+    {
+      "id": "1-5",
+      "day": 1,
+      "cond": "빠르게",
+      "text": "OpenAI 크레딧 잔액 4달러 89센트, 이번 주 사용액은 13센트. 당분간 충전 안 해도 됨.",
+      "keywords": [
+        [
+          "4달러 89센트",
+          "4\\s?달러\\s?89\\s?센트"
+        ],
+        [
+          "13센트",
+          "13\\s?센트"
+        ]
+      ],
+      "hyp": "오픈AI 크레딧 잔액 4달러 89센트. 이번 주의 사용액은 13센트. 당분간 충전 안 해도 됨.",
+      "errors": 1,
+      "chars": 38,
+      "keywords_hit": [
+        "4달러 89센트",
+        "13센트"
+      ],
+      "keywords_miss": [],
+      "first_s": 0.37,
+      "total_s": 0.57,
+      "usage": {
+        "input_tokens": null,
+        "output_tokens": null,
+        "total_tokens": null,
+        "type": "duration",
+        "input_token_details": null,
+        "seconds": 13
+      }
+    },
+    {
+      "id": "1-6",
+      "day": 1,
+      "cond": "조용함",
+      "text": "내일 할 일. 레포를 web이랑 api 폴더로 나누고, 테스트 디비는 로컬 Postgres로 띄우기. 그리고 아까 그거, 리전 문제는 배포하고 나서 다시 보기로 함.",
+      "keywords": [
+        [
+          "레포",
+          "레포"
+        ],
+        [
+          "나누고",
+          "나누"
+        ],
+        [
+          "Postgres",
+          "postgres"
+        ],
+        [
+          "리전",
+          "리전"
+        ],
+        [
+          "배포",
+          "배포"
+        ]
+      ],
+      "hyp": "내일 할 일 레포를 웹이랑 API 폴더로 나누고 테스트 DB는 로컬 PostgreSQL 띄우기, 그리고 아까 그거 리전 문제는 배포하고 나서 다시 보기로 함.",
+      "errors": 5,
+      "chars": 65,
+      "keywords_hit": [
+        "레포",
+        "나누고",
+        "Postgres",
+        "리전",
+        "배포"
+      ],
+      "keywords_miss": [],
+      "first_s": 0.67,
+      "total_s": 1.1,
+      "usage": {
+        "input_tokens": null,
+        "output_tokens": null,
+        "total_tokens": null,
+        "type": "duration",
+        "input_token_details": null,
+        "seconds": 17
+      }
+    },
+    {
+      "id": "2-1",
+      "day": 2,
+      "cond": "조용함",
+      "text": "Authlib로 구글 로그인 붙임. 세션 쿠키 이름은 ww_session, 만료는 30일.",
+      "keywords": [
+        [
+          "Authlib",
+          "authlib"
+        ],
+        [
+          "ww_session",
+          "(?<!w)ww_session"
+        ],
+        [
+          "30일",
+          "30\\s?일"
+        ]
+      ],
+      "hyp": "어스립으로 구글 로그인 붙임. 세션 쿠키 이름은 www 언더바 세션, 만료는 30일.",
+      "errors": 14,
+      "chars": 37,
+      "keywords_hit": [
+        "30일"
+      ],
+      "keywords_miss": [
+        "Authlib",
+        "ww_session"
+      ],
+      "first_s": 0.47,
+      "total_s": 0.58,
+      "usage": {
+        "input_tokens": null,
+        "output_tokens": null,
+        "total_tokens": null,
+        "type": "duration",
+        "input_token_details": null,
+        "seconds": 11
+      }
+    },
+    {
+      "id": "2-2",
+      "day": 2,
+      "cond": "소음",
+      "text": "토큰은 원문 말고 SHA-256 해시로 디비에 저장. 디비가 털려도 세션을 바로 못 쓰게.",
+      "keywords": [
+        [
+          "SHA-256",
+          "sha-?256"
+        ]
+      ],
+      "hyp": "토큰은 원문 말고 SHA256으로 해시로 DB에 저장. DB가 털려도 세션을 바로 못 쓰게.",
+      "errors": 2,
+      "chars": 35,
+      "keywords_hit": [
+        "SHA-256"
+      ],
+      "keywords_miss": [],
+      "first_s": 0.46,
+      "total_s": 0.58,
+      "usage": {
+        "input_tokens": null,
+        "output_tokens": null,
+        "total_tokens": null,
+        "type": "duration",
+        "input_token_details": null,
+        "seconds": 11
+      }
+    },
+    {
+      "id": "2-3",
+      "day": 2,
+      "cond": "조용함",
+      "text": "인증 테스트 35개 통과.",
+      "keywords": [
+        [
+          "35개",
+          "35\\s?개"
+        ]
+      ],
+      "hyp": "인증 테스트 서른다섯 개 통과.",
+      "errors": 0,
+      "chars": 10,
+      "keywords_hit": [],
+      "keywords_miss": [
+        "35개"
+      ],
+      "first_s": 0.36,
+      "total_s": 0.41,
+      "usage": {
+        "input_tokens": null,
+        "output_tokens": null,
+        "total_tokens": null,
+        "type": "duration",
+        "input_token_details": null,
+        "seconds": 9
+      }
+    },
+    {
+      "id": "2-4",
+      "day": 2,
+      "cond": "빠르게",
+      "text": "아 정정, 아까 35개 아니고 56개. 카테고리랑 메모 테스트까지 포함.",
+      "keywords": [
+        [
+          "35개",
+          "35\\s?개"
+        ],
+        [
+          "56개",
+          "56\\s?개"
+        ]
+      ],
+      "hyp": "정정할게. 아까 35개 아니고 56개. 카테고리랑 메모 테스트까지 포함.",
+      "errors": 3,
+      "chars": 28,
+      "keywords_hit": [
+        "35개",
+        "56개"
+      ],
+      "keywords_miss": [],
+      "first_s": 0.42,
+      "total_s": 0.56,
+      "usage": {
+        "input_tokens": null,
+        "output_tokens": null,
+        "total_tokens": null,
+        "type": "duration",
+        "input_token_details": null,
+        "seconds": 10
+      }
+    },
+    {
+      "id": "2-5",
+      "day": 2,
+      "cond": "조용함",
+      "text": "도윤님 리뷰. 이메일 확인 안 된 구글 계정은 기존 계정에 연결하면 안 된다고 함. 관리자 판정이 이메일 기준이라 위험함.",
+      "keywords": [
+        [
+          "도윤님",
+          "도윤"
+        ],
+        [
+          "연결",
+          "연결"
+        ],
+        [
+          "관리자 판정",
+          "관리자\\s?판정"
+        ]
+      ],
+      "hyp": "도윤님 리뷰. 이메일 확인 안 된 구글 계정은 기존 계정에 연결하면 안 된다고 함. 관리자 판정이 이메일 기준이라서 위험함.",
+      "errors": 1,
+      "chars": 47,
+      "keywords_hit": [
+        "도윤님",
+        "연결",
+        "관리자 판정"
+      ],
+      "keywords_miss": [],
+      "first_s": 0.39,
+      "total_s": 0.57,
+      "usage": {
+        "input_tokens": null,
+        "output_tokens": null,
+        "total_tokens": null,
+        "type": "duration",
+        "input_token_details": null,
+        "seconds": 13
+      }
+    },
+    {
+      "id": "2-6",
+      "day": 2,
+      "cond": "소음",
+      "text": "그거 반영은 아직 못 함. 내일 오전에 email_verified 체크 넣고 테스트 두 개 추가하기.",
+      "keywords": [
+        [
+          "email_verified",
+          "email_?verified"
+        ],
+        [
+          "두 개",
+          "(두|2)\\s?개"
+        ]
+      ],
+      "hyp": "그거 반영은 아직 못함. 내일 오전에 이메일 베리파이드 체크 넣고 테스트 두 개 추가하기.",
+      "errors": 13,
+      "chars": 40,
+      "keywords_hit": [
+        "두 개"
+      ],
+      "keywords_miss": [
+        "email_verified"
+      ],
+      "first_s": 0.45,
+      "total_s": 0.75,
+      "usage": {
+        "input_tokens": null,
+        "output_tokens": null,
+        "total_tokens": null,
+        "type": "duration",
+        "input_token_details": null,
+        "seconds": 10
+      }
+    },
+    {
+      "id": "3-1",
+      "day": 3,
+      "cond": "조용함",
+      "text": "요약 API를 SSE로 옮김. 첫 글자 나오기까지 4.6초 걸림.",
+      "keywords": [
+        [
+          "SSE",
+          "sse"
+        ],
+        [
+          "4.6초",
+          "4\\.6\\s?초"
+        ]
+      ],
+      "hyp": "요약 API를 SSE로 옮김. 첫 글자 나오기까지 4.6초 걸림.",
+      "errors": 0,
+      "chars": 25,
+      "keywords_hit": [
+        "SSE",
+        "4.6초"
+      ],
+      "keywords_miss": [],
+      "first_s": 0.44,
+      "total_s": 0.55,
+      "usage": {
+        "input_tokens": null,
+        "output_tokens": null,
+        "total_tokens": null,
+        "type": "duration",
+        "input_token_details": null,
+        "seconds": 8
+      }
+    },
+    {
+      "id": "3-2",
+      "day": 3,
+      "cond": "조용함",
+      "text": "버전 번호는 소프트 삭제된 것까지 포함해서 맥스 플러스 1. v1이랑 v2 지운 상태에서 새로 만들면 v3가 맞음. 번호는 한번 붙으면 안 바뀌게 하기로 함.",
+      "keywords": [
+        [
+          "버전",
+          "버전"
+        ],
+        [
+          "맥스 플러스 1",
+          "(맥스|max)\\s?(플러스|\\+)\\s?(1|원|일)"
+        ],
+        [
+          "v1",
+          "v\\s?1"
+        ],
+        [
+          "v3",
+          "v\\s?3"
+        ]
+      ],
+      "hyp": "버전 번호는 소프트 삭제된 것까지 포함해서 맥스 플러스 원, V1이랑 V2 지운 상태에서 새로 만들면은 V3가 맞음. 번호는 한 번 붙으면 안 바뀌게 하기로 함.",
+      "errors": 1,
+      "chars": 62,
+      "keywords_hit": [
+        "버전",
+        "맥스 플러스 1",
+        "v1",
+        "v3"
+      ],
+      "keywords_miss": [],
+      "first_s": 0.38,
+      "total_s": 0.63,
+      "usage": {
+        "input_tokens": null,
+        "output_tokens": null,
+        "total_tokens": null,
+        "type": "duration",
+        "input_token_details": null,
+        "seconds": 16
+      }
+    },
+    {
+      "id": "3-3",
+      "day": 3,
+      "cond": "차 안",
+      "text": "스트리밍 중에 디비 연결을 계속 잡고 있던 문제 발견. 최대 60초 동안 커넥션 하나를 물고 있었음.",
+      "keywords": [
+        [
+          "디비 연결",
+          "(db|디비)\\s?연결"
+        ],
+        [
+          "60초",
+          "60\\s?초"
+        ]
+      ],
+      "hyp": "스트리밍 중에 DB 연결을 계속 잡고 있던 문제 발견. 최대 60초 동안 커넥션 하나를 물고 있었음.",
+      "errors": 0,
+      "chars": 39,
+      "keywords_hit": [
+        "디비 연결",
+        "60초"
+      ],
+      "keywords_miss": [],
+      "first_s": 0.45,
+      "total_s": 0.61,
+      "usage": {
+        "input_tokens": null,
+        "output_tokens": null,
+        "total_tokens": null,
+        "type": "duration",
+        "input_token_details": null,
+        "seconds": 11
+      }
+    },
+    {
+      "id": "3-4",
+      "day": 3,
+      "cond": "조용함",
+      "text": "그거 스트림 열기 전에 세션 닫는 걸로 해결.",
+      "keywords": [
+        [
+          "스트림",
+          "스트림"
+        ]
+      ],
+      "hyp": "그거 스트림 열기 전에 세션 닫는 걸로 해결.",
+      "errors": 0,
+      "chars": 17,
+      "keywords_hit": [
+        "스트림"
+      ],
+      "keywords_miss": [],
+      "first_s": 0.35,
+      "total_s": 0.43,
+      "usage": {
+        "input_tokens": null,
+        "output_tokens": null,
+        "total_tokens": null,
+        "type": "duration",
+        "input_token_details": null,
+        "seconds": 6
+      }
+    },
+    {
+      "id": "3-5",
+      "day": 3,
+      "cond": "빠르게",
+      "text": "프롬프트가 TS 원본이랑 글자 하나까지 같은지 테스트 픽스처 5개로 확인함.",
+      "keywords": [
+        [
+          "TS",
+          "ts"
+        ],
+        [
+          "픽스처 5개",
+          "픽스처\\s?(5|다섯)\\s?개"
+        ]
+      ],
+      "hyp": "프롬프트가 TS 원본이랑 글자 하나까지 같은지 테스트. 픽스처 다섯 개로 확인함.",
+      "errors": 0,
+      "chars": 32,
+      "keywords_hit": [
+        "TS",
+        "픽스처 5개"
+      ],
+      "keywords_miss": [],
+      "first_s": 0.4,
+      "total_s": 0.54,
+      "usage": {
+        "input_tokens": null,
+        "output_tokens": null,
+        "total_tokens": null,
+        "type": "duration",
+        "input_token_details": null,
+        "seconds": 8
+      }
+    },
+    {
+      "id": "3-6",
+      "day": 3,
+      "cond": "조용함",
+      "text": "저녁에 헬스 가야 됨.",
+      "keywords": [],
+      "hyp": "저녁에 헬스 가야 됨.",
+      "errors": 0,
+      "chars": 8,
+      "keywords_hit": [],
+      "keywords_miss": [],
+      "first_s": 0.45,
+      "total_s": 0.56,
+      "usage": {
+        "input_tokens": null,
+        "output_tokens": null,
+        "total_tokens": null,
+        "type": "duration",
+        "input_token_details": null,
+        "seconds": 3
+      }
+    },
+    {
+      "id": "4-1",
+      "day": 4,
+      "cond": "조용함",
+      "text": "Vercel에 workwrap-api 프로젝트 새로 만들고 루트 디렉토리를 api로 설정함.",
+      "keywords": [
+        [
+          "Vercel",
+          "vercel|버셀"
+        ],
+        [
+          "workwrap-api",
+          "workwrap[\\s\\-]?api"
+        ]
+      ],
+      "hyp": "멀셀에 WorkWrap API 프로젝트 새로 만들고 루트 디렉토리를 API로 설정함.",
+      "errors": 6,
+      "chars": 41,
+      "keywords_hit": [
+        "workwrap-api"
+      ],
+      "keywords_miss": [
+        "Vercel"
+      ],
+      "first_s": 0.6,
+      "total_s": 0.62,
+      "usage": {
+        "input_tokens": null,
+        "output_tokens": null,
+        "total_tokens": null,
+        "type": "duration",
+        "input_token_details": null,
+        "seconds": 9
+      }
+    },
+    {
+      "id": "4-2",
+      "day": 4,
+      "cond": "소음",
+      "text": "PR 2번 머지. rewrite 거쳐도 SSE가 1초 간격으로 따로따로 오는 거 확인.",
+      "keywords": [
+        [
+          "PR 2번",
+          "(pr|풀\\s?리퀘스트)\\s?#?2\\s?번(?!\\s?건)"
+        ],
+        [
+          "rewrite",
+          "rewrite"
+        ],
+        [
+          "SSE",
+          "sse"
+        ],
+        [
+          "1초",
+          "1\\s?초"
+        ]
+      ],
+      "hyp": "PR 이번 머지, 리라이트 거쳐도 SSE가 1초 간격으로 따로따로 오는 거 확인.",
+      "errors": 8,
+      "chars": 35,
+      "keywords_hit": [
+        "SSE",
+        "1초"
+      ],
+      "keywords_miss": [
+        "PR 2번",
+        "rewrite"
+      ],
+      "first_s": 0.43,
+      "total_s": 0.77,
+      "usage": {
+        "input_tokens": null,
+        "output_tokens": null,
+        "total_tokens": null,
+        "type": "duration",
+        "input_token_details": null,
+        "seconds": 9
+      }
+    },
+    {
+      "id": "4-3",
+      "day": 4,
+      "cond": "조용함",
+      "text": "화면 이동이 6.7초나 걸림. 원인은 API가 iad1, 그러니까 워싱턴에 있고 디비랑 웹은 싱가포르라서. 요청마다 태평양을 왕복하고 있었음.",
+      "keywords": [
+        [
+          "6.7초",
+          "6\\.7\\s?초"
+        ],
+        [
+          "iad1",
+          "iad\\s?1"
+        ],
+        [
+          "워싱턴",
+          "워싱턴"
+        ],
+        [
+          "싱가포르",
+          "싱가포르"
+        ]
+      ],
+      "hyp": "화면이 더미 6.7초나 걸림. 원인은 API가 IAD1, 그러니까 워싱턴에 있고 DB랑 웹은 싱가포르라서 요청마다 태평양을 왕복하고 있었음.",
+      "errors": 2,
+      "chars": 58,
+      "keywords_hit": [
+        "6.7초",
+        "iad1",
+        "워싱턴",
+        "싱가포르"
+      ],
+      "keywords_miss": [],
+      "first_s": 0.5,
+      "total_s": 0.75,
+      "usage": {
+        "input_tokens": null,
+        "output_tokens": null,
+        "total_tokens": null,
+        "type": "duration",
+        "input_token_details": null,
+        "seconds": 16
+      }
+    },
+    {
+      "id": "4-4",
+      "day": 4,
+      "cond": "빠르게",
+      "text": "리전을 sin1으로 바꾸고 재배포. API 응답이 2.1초에서 0.41초로 줄었음.",
+      "keywords": [
+        [
+          "리전",
+          "리전"
+        ],
+        [
+          "sin1",
+          "sin\\s?1"
+        ],
+        [
+          "2.1초",
+          "2\\.1\\s?초"
+        ],
+        [
+          "0.41초",
+          "0\\.41\\s?초"
+        ]
+      ],
+      "hyp": "리전을 sin1으로 바꾸고 재배포. API 응답이 2.1초에서 0.41초로 줄었습니다.",
+      "errors": 3,
+      "chars": 34,
+      "keywords_hit": [
+        "리전",
+        "sin1",
+        "2.1초",
+        "0.41초"
+      ],
+      "keywords_miss": [],
+      "first_s": 0.41,
+      "total_s": 0.57,
+      "usage": {
+        "input_tokens": null,
+        "output_tokens": null,
+        "total_tokens": null,
+        "type": "duration",
+        "input_token_details": null,
+        "seconds": 11
+      }
+    },
+    {
+      "id": "4-5",
+      "day": 4,
+      "cond": "조용함",
+      "text": "근데 아침 첫 접속은 7.1초 걸림. 콜드 스타트라서 리전 문제랑은 별개임.",
+      "keywords": [
+        [
+          "7.1초",
+          "7\\.1\\s?초"
+        ],
+        [
+          "콜드 스타트",
+          "콜드\\s?스타트"
+        ],
+        [
+          "리전",
+          "리전"
+        ]
+      ],
+      "hyp": "근데 아침 첫 접속은 7.1초 걸림. 콜드 스타트라서 이전 문제랑은 별개인 것 같음.",
+      "errors": 5,
+      "chars": 29,
+      "keywords_hit": [
+        "7.1초",
+        "콜드 스타트"
+      ],
+      "keywords_miss": [
+        "리전"
+      ],
+      "first_s": 0.38,
+      "total_s": 0.54,
+      "usage": {
+        "input_tokens": null,
+        "output_tokens": null,
+        "total_tokens": null,
+        "type": "duration",
+        "input_token_details": null,
+        "seconds": 10
+      }
+    },
+    {
+      "id": "4-6",
+      "day": 4,
+      "cond": "소음",
+      "text": "도윤님이 리전 설정을 vercel.json에도 박아두라고 함. 아직 안 함.",
+      "keywords": [
+        [
+          "도윤님",
+          "도윤"
+        ],
+        [
+          "리전",
+          "리전"
+        ],
+        [
+          "vercel.json",
+          "vercel\\.json"
+        ]
+      ],
+      "hyp": "도윤님이 리전 설정을 버셀 닷 제이슨에도 박아두라고 함. 아직은 안 함.",
+      "errors": 11,
+      "chars": 31,
+      "keywords_hit": [
+        "도윤님",
+        "리전"
+      ],
+      "keywords_miss": [
+        "vercel.json"
+      ],
+      "first_s": 0.36,
+      "total_s": 0.5,
+      "usage": {
+        "input_tokens": null,
+        "output_tokens": null,
+        "total_tokens": null,
+        "type": "duration",
+        "input_token_details": null,
+        "seconds": 9
+      }
+    },
+    {
+      "id": "5-1",
+      "day": 5,
+      "cond": "조용함",
+      "text": "운영에서 구글 로그인하면 다시 로그인 화면으로 튕김.",
+      "keywords": [
+        [
+          "튕김",
+          "튕"
+        ]
+      ],
+      "hyp": "운영에서 구글 로그인하면 다시 로그인 화면으로 튕김.",
+      "errors": 0,
+      "chars": 22,
+      "keywords_hit": [
+        "튕김"
+      ],
+      "keywords_miss": [],
+      "first_s": 0.39,
+      "total_s": 0.48,
+      "usage": {
+        "input_tokens": null,
+        "output_tokens": null,
+        "total_tokens": null,
+        "type": "duration",
+        "input_token_details": null,
+        "seconds": 5
+      }
+    },
+    {
+      "id": "5-2",
+      "day": 5,
+      "cond": "조용함",
+      "text": "요청 로그 보니까 페이지 이동이 전부 두 번씩 서버에 감. 콜백 첫 번째는 성공하는데 두 번째가 같은 코드를 다시 써서 invalid_grant로 실패함.",
+      "keywords": [
+        [
+          "로그",
+          "로그"
+        ],
+        [
+          "콜백",
+          "콜백"
+        ],
+        [
+          "invalid_grant",
+          "invalid_?grant"
+        ]
+      ],
+      "hyp": "요청 로그 보니까 페이지 이동이 전부 두 번씩 서버에 감. 콜백 첫 번째는 성공하는데 두 번째가 같은 코드를 다시 써서 invalid grant로 실패함.",
+      "errors": 0,
+      "chars": 62,
+      "keywords_hit": [
+        "로그",
+        "콜백"
+      ],
+      "keywords_miss": [
+        "invalid_grant"
+      ],
+      "first_s": 0.55,
+      "total_s": 0.71,
+      "usage": {
+        "input_tokens": null,
+        "output_tokens": null,
+        "total_tokens": null,
+        "type": "duration",
+        "input_token_details": null,
+        "seconds": 12
+      }
+    },
+    {
+      "id": "5-3",
+      "day": 5,
+      "cond": "빠르게",
+      "text": "원인은 서비스 워커 navigationPreload. 프리로드가 켜져 있는데 워커가 내비게이션을 처리 안 해서 크롬이 요청을 한 번 더 보냄.",
+      "keywords": [
+        [
+          "서비스 워커",
+          "서비스\\s?워커"
+        ],
+        [
+          "navigationPreload",
+          "navigation\\s?preload|[내네]비게이션\\s?프리로[드딩]"
+        ]
+      ],
+      "hyp": "원인은 서비스 워커 네비게이션 프리로드. 프리로드가 켜져 있는데 워커가 네비게이션을 처리를 안 해서 크롬이 요청을 한 번 더 보냄.",
+      "errors": 19,
+      "chars": 60,
+      "keywords_hit": [
+        "서비스 워커",
+        "navigationPreload"
+      ],
+      "keywords_miss": [],
+      "first_s": 0.29,
+      "total_s": 0.51,
+      "usage": {
+        "input_tokens": null,
+        "output_tokens": null,
+        "total_tokens": null,
+        "type": "duration",
+        "input_token_details": null,
+        "seconds": 12
+      }
+    },
+    {
+      "id": "5-4",
+      "day": 5,
+      "cond": "소음",
+      "text": "PR 4번으로 수정. 배포하고 나서 콜백이 한 번만 찍히는 거 확인.",
+      "keywords": [
+        [
+          "PR 4번",
+          "pr\\s?4"
+        ],
+        [
+          "배포",
+          "배포"
+        ],
+        [
+          "콜백",
+          "콜백"
+        ]
+      ],
+      "hyp": "PR 4번으로 수정, 머지하고 나서 콜백이 한 번만 찍히는 거 확인.",
+      "errors": 2,
+      "chars": 26,
+      "keywords_hit": [
+        "PR 4번",
+        "콜백"
+      ],
+      "keywords_miss": [
+        "배포"
+      ],
+      "first_s": 0.39,
+      "total_s": 0.51,
+      "usage": {
+        "input_tokens": null,
+        "output_tokens": null,
+        "total_tokens": null,
+        "type": "duration",
+        "input_token_details": null,
+        "seconds": 8
+      }
+    },
+    {
+      "id": "5-5",
+      "day": 5,
+      "cond": "조용함",
+      "text": "회고. 예전에 크롬 멀티 계정 탓이라고 넘겼던 중복 콜백도 같은 원인이었음.",
+      "keywords": [
+        [
+          "멀티 계정",
+          "멀티\\s?계정"
+        ],
+        [
+          "중복 콜백",
+          "중복\\s?콜백"
+        ]
+      ],
+      "hyp": "예전에 크롬 멀티 계정 팟이라고 넘겼던 중복 콜백도 같은 원인이었습니다.",
+      "errors": 6,
+      "chars": 30,
+      "keywords_hit": [
+        "멀티 계정",
+        "중복 콜백"
+      ],
+      "keywords_miss": [],
+      "first_s": 0.58,
+      "total_s": 0.63,
+      "usage": {
+        "input_tokens": null,
+        "output_tokens": null,
+        "total_tokens": null,
+        "type": "duration",
+        "input_token_details": null,
+        "seconds": 7
+      }
+    },
+    {
+      "id": "5-6",
+      "day": 5,
+      "cond": "조용함",
+      "text": "다음 주 할 일. 아이폰 사파리랑 안드로이드에서 녹음 테스트, 크론 수동 실행, 그리고 구글 예전 시크릿 사용 중지.",
+      "keywords": [
+        [
+          "아이폰 사파리",
+          "(아이폰|iphone)\\s?(의\\s?)?(사파리|safari)"
+        ],
+        [
+          "안드로이드",
+          "안드로이드|android"
+        ],
+        [
+          "크론",
+          "크론|cron"
+        ],
+        [
+          "시크릿",
+          "시크릿|secret"
+        ]
+      ],
+      "hyp": "다음 주 할 일, 아이폰 사파리랑 안드로이드에서 녹음 테스트, 크롬 수동 실행, 그리고 구글 예전 시크릿 사용 중지.",
+      "errors": 1,
+      "chars": 44,
+      "keywords_hit": [
+        "아이폰 사파리",
+        "안드로이드",
+        "시크릿"
+      ],
+      "keywords_miss": [
+        "크론"
+      ],
+      "first_s": 0.44,
+      "total_s": 0.59,
+      "usage": {
+        "input_tokens": null,
+        "output_tokens": null,
+        "total_tokens": null,
+        "type": "duration",
+        "input_token_details": null,
+        "seconds": 12
+      }
+    }
+  ],
+  "summaries": {}
+}

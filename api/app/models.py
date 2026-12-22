@@ -19,6 +19,7 @@ from sqlalchemy import (
     PrimaryKeyConstraint,
     Text,
     UniqueConstraint,
+    func,
     text as sa_text,
 )
 from sqlalchemy.dialects.postgresql import JSONB
@@ -151,7 +152,35 @@ class Memo(Base):
     # 사용자가 "이 메모가 속한 날"로 지정한 날짜. created_at과 역할이 다르다.
     log_date: Mapped[date] = mapped_column(Date, nullable=False)
     audio_url: Mapped[str | None] = mapped_column(Text)
+    # 녹음으로 만든 메모의 원래 전사문. 사용자가 고쳐 저장한 text와 비교해 용어를 배운다.
+    transcript: Mapped[str | None] = mapped_column(Text)
     pinned: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=sa_text("false"))
+    created_at: Mapped[datetime] = _now_default()
+
+
+class CategoryTerm(Base):
+    """사용자가 전사문을 고치며 알려준 용어. 다음 전사부터 keywords로 쓰고,
+    들린 말(heard)이 있으면 전사 결과에서 그 말을 용어로 바꾼다."""
+
+    __tablename__ = "category_term"
+    __table_args__ = (
+        Index(
+            "category_term_category_id_term_heard_unique",
+            "category_id",
+            func.lower(sa_text("term")),
+            func.coalesce(sa_text("heard"), sa_text("''")),
+            unique=True,
+        ),
+    )
+
+    id: Mapped[str] = mapped_column(Text, primary_key=True, default=lambda: create_id("term"))
+    category_id: Mapped[str] = mapped_column(
+        Text,
+        ForeignKey("category.id", ondelete="CASCADE", name="category_term_category_id_category_id_fk"),
+        nullable=False,
+    )
+    term: Mapped[str] = mapped_column(Text, nullable=False)
+    heard: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime] = _now_default()
 
 

@@ -17,7 +17,10 @@ async def test_transcribe_streams_deltas_then_done(client, make_user, login, fak
         {"type": "done", "text": "발주서 확인"},
     ]
     call = fake.calls[0]
-    assert (call["model"], call["language"], call["stream"]) == ("gpt-4o-mini-transcribe", "ko", True)
+    assert (call["model"], call["stream"]) == ("gpt-transcribe", True)
+    # 한국어 문장에 영어 용어가 섞이므로 단일 language 대신 languages로 둘 다 알린다.
+    assert "language" not in call
+    assert call["extra_body"]["languages"] == ["ko", "en"]
     filename, content, _ = call["file"]
     assert (filename, content) == ("memo.webm", b"fake-audio")
 
@@ -89,33 +92,33 @@ async def test_request_db_session_released_before_streaming(client, make_user, l
     assert seen == [0]
 
 
-# --- 용어 힌트: 카테고리 배경정보에서 받아 적기 어려운 말을 뽑아 전사 prompt로 넘긴다 ---
+# --- 용어 힌트: 카테고리 배경정보에서 받아 적기 어려운 말을 뽑아 전사 keywords로 넘긴다 ---
 
 
-async def test_sends_terms_from_category_context_as_prompt(client, make_user, login, make_category, fake_openai):
+async def test_sends_terms_from_category_context_as_keywords(client, make_user, login, make_category, fake_openai):
     user = await make_user()
     await login(user)
     category = await make_category(user, context="인증은 Authlib, 설정은 vercel.json. 도윤님이 리뷰함. Authlib 재등장")
     fake = fake_openai()
     res = await client.post("/api/transcribe", files=_audio(), data={"categoryId": category.id})
     assert res.status_code == 200
-    assert fake.calls[0]["prompt"] == "Authlib, vercel.json, 도윤님"
+    assert fake.calls[0]["extra_body"]["keywords"] == ["Authlib", "vercel.json", "도윤님"]
 
 
-async def test_no_prompt_without_category(client, make_user, login, fake_openai):
+async def test_no_keywords_without_category(client, make_user, login, fake_openai):
     await login(await make_user())
     fake = fake_openai()
     await client.post("/api/transcribe", files=_audio())
-    assert "prompt" not in fake.calls[0]
+    assert "keywords" not in fake.calls[0]["extra_body"]
 
 
-async def test_no_prompt_when_category_has_no_terms(client, make_user, login, make_category, fake_openai):
+async def test_no_keywords_when_category_has_no_terms(client, make_user, login, make_category, fake_openai):
     user = await make_user()
     await login(user)
     category = await make_category(user, context="그냥 한국어 설명뿐")
     fake = fake_openai()
     await client.post("/api/transcribe", files=_audio(), data={"categoryId": category.id})
-    assert "prompt" not in fake.calls[0]
+    assert "keywords" not in fake.calls[0]["extra_body"]
 
 
 async def test_other_users_category_is_400_without_openai(client, make_user, login, make_category, fake_openai):

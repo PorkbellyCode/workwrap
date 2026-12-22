@@ -3,6 +3,7 @@
 import { useRef } from "react";
 import SummaryPanel from "./summary-panel";
 import ContextEditor from "./context-editor";
+import LearnedTerms from "./learned-terms";
 
 type Summary = {
   id: string;
@@ -66,6 +67,8 @@ export default function SummaryView({
         categoryContext={categoryContext}
         onSave={trackSave}
       />
+
+      <LearnedTerms key={`terms:${categoryId}`} categoryId={categoryId} />
     </>
   );
 }
