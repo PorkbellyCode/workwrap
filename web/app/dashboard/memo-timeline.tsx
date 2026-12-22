@@ -161,6 +161,9 @@ export default function MemoTimeline({
   // 긴 메모를 펼쳐서 보고 있는 메모 id. 접힌 상태가 기본이다.
   const [expandedIds, setExpandedIds] = useState<Set<string>>(new Set());
   const [text, setText] = useState("");
+  // 입력창에 들어온 원래 전사문. 고친 뒤 저장하면 서버가 둘을 비교해 용어를 배운다.
+  // 입력창을 비우면 그 전사문과 상관없는 새 메모이므로 잊는다.
+  const [transcript, setTranscript] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editingText, setEditingText] = useState("");
@@ -225,7 +228,7 @@ export default function MemoTimeline({
       headers: { "Content-Type": "application/json" },
       // 화면에서 보고 있는 날짜를 그대로 보낸다. 서버가 '오늘'을 계산하지 않으므로
       // 서버 타임존과 무관하고, 과거 날짜를 채워 넣는 것도 같은 경로다.
-      body: JSON.stringify({ text, logDate: date, categoryId }),
+      body: JSON.stringify({ text, logDate: date, categoryId, ...(transcript ? { transcript } : {}) }),
     });
     setPending(false);
 
@@ -238,6 +241,7 @@ export default function MemoTimeline({
     const memo: Memo = await res.json();
     setError("");
     setText("");
+    setTranscript(null);
     setMemos((prev) => [...prev, memo]);
     setSelectedIds((prev) => new Set(prev).add(memo.id));
     // 카테고리별 메모 건수(관리 팝업의 삭제 경고)를 최신으로 유지한다.
@@ -569,7 +573,10 @@ export default function MemoTimeline({
         <div className="relative">
           <Textarea
             value={text}
-            onChange={(e) => setText(e.target.value)}
+            onChange={(e) => {
+              setText(e.target.value);
+              if (!e.target.value.trim()) setTranscript(null);
+            }}
             placeholder="메모를 입력하거나 마이크로 말해보세요"
             // 모바일이 주 사용 환경이라 Enter는 줄바꿈으로 두고 전송은 버튼으로만 한다.
             // resize 핸들은 끈다 — 우하단에서 버튼과 겹치고, 어차피 내용에 맞춰 자란다.
@@ -590,9 +597,10 @@ export default function MemoTimeline({
         {/* 메인 기능이라 터치 타겟을 크게 잡는다(64px, HIG 44pt 이상). */}
         <RecordButton
           categoryId={categoryId}
-          onTranscript={(transcript) => {
+          onTranscript={(heard) => {
             setError("");
-            setText(transcript);
+            setText(heard);
+            setTranscript(heard);
           }}
           onError={setError}
         />
